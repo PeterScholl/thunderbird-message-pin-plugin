@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "AutoSort",
+  "version": "1.0.0",
+  "description": "Sortiert Nachrichten automatisch nach Datum und Markierung – pro Ordner konfigurierbar.",
+  "author": "AutoSort Extension",
+
+  "background": {
+    "scripts": ["background.js"]
+  },
+
+  "permissions": [
+    "accountsRead",
+    "messagesRead",
+    "storage",
+    "menus"
+  ],
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "autosort@thunderbird-extension",
+      "strict_min_version": "128.0"
+    }
+  }
+}
