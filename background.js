@@ -70,7 +70,7 @@ async function applySort(tabId) {
     // Schritt 2: Primäre Sortierung – Markiert absteigend (markierte Mails oben)
     await messenger.mailTabs.update(tabId, {
       sortType:  "flagged",
-      sortOrder: "descending",
+      sortOrder: "ascending",
     });
 
     console.log(`[AutoSort] Sortierung angewendet (Tab ${tabId})`);
