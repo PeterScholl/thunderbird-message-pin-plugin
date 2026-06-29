@@ -31,6 +31,12 @@
 
 ---
 
+## Zur Sicherheit
+
+Der Code ist sehr übersichtlich und leicht zu verstehen - entweder den Quellcode lesen und das xpi-selbst packen oder das xpi in zip umbenennen und kurz in den Quellcode schauen - ausführlicher Kommetar von Claude enthalten und gut verständlich.
+
+---
+
 ## Installation
 
 ### Option A — .xpi direkt installieren
