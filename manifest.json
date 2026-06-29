@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AutoSort",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sortiert Nachrichten automatisch nach Datum und Markierung – pro Ordner konfigurierbar.",
   "author": "AutoSort Extension",
 
@@ -15,6 +15,15 @@
     "storage",
     "menus"
   ],
+
+  "commands": {
+    "sort-now": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+S"
+      },
+      "description": "AutoSort: Jetzt sortieren"
+    }
+  },
 
   "browser_specific_settings": {
     "gecko": {

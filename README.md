@@ -1,117 +1,149 @@
-# AutoSort – Thunderbird Extension
+# AutoSort — Thunderbird Extension
 
-Automatische Nachrichtensortierung pro Ordner: **markierte Mails zuerst, dann nach Datum** – und das sowohl beim Öffnen eines Ordners als auch sobald eine Markierung gesetzt oder entfernt wird.
+> Automatische Nachrichtensortierung pro Ordner: markierte Mails zuerst, dann nach Datum.
+
+![Thunderbird](https://img.shields.io/badge/Thunderbird-128%2B-blue?logo=thunderbird)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-green)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-lightgrey)
 
 ---
 
-## Was macht diese Extension?
+## Features
 
-- **Beim Öffnen eines Ordners** wird die Sortierung automatisch angewendet.
-- **Beim Setzen oder Entfernen einer Markierung (Stern)** wird sofort neu sortiert.
-- Die Sortierung ist **pro Ordner konfigurierbar** – über das Rechtsklick-Menü des Ordners.
+- **Automatische Sortierung beim Öffnen** eines aktivierten Ordners
+- **Manuell sortieren** per Rechtsklick-Menü oder Tastenkürzel
+- **Pro Ordner konfigurierbar** — andere Ordner bleiben unberührt
+- **Tastenkürzel** `Ctrl+Shift+S` (frei umkonfigurierbar)
+- Keine externen Abhängigkeiten, kein Experiment-API
 
 ### Sortierreihenfolge
 
 | Priorität | Kriterium | Reihenfolge |
-|-----------|-----------|-------------|
-| 1. (primär) | Markiert (★) | Markierte Mails oben |
+|---|---|---|
+| 1. (primär) | Markiert ★ | Markierte Mails oben |
 | 2. (sekundär) | Datum | Neueste zuerst |
 
 ---
 
 ## Voraussetzungen
 
-- **Thunderbird 128** oder neuer (Manifest V3 wird ab TB 128 offiziell unterstützt)
+- **Thunderbird 128** oder neuer
 
 ---
 
 ## Installation
 
-### Methode A: Temporär laden (zum Testen, kein Neustart nötig)
+### Option A — .xpi direkt installieren
 
-1. Thunderbird öffnen
-2. Menü: **Extras → Add-ons und Themes** (oder `Strg+Shift+A`)
-3. Zahnrad-Symbol oben rechts anklicken → **„Add-on aus Datei installieren…"** — *Achtung: das lädt eine .zip-Datei*
-4. Alternativ für Entwickler: Zahnrad → **„Debugging von Add-ons"** → **„Temporäres Add-on laden"** → `manifest.json` aus dem Ordner auswählen
+1. [`autosort.xpi`](./autosort.xpi) herunterladen
+2. In Thunderbird: **Extras → Add-ons und Themes**
+3. Zahnrad-Symbol → **„Add-on aus Datei installieren…"**
+4. Die `autosort.xpi` auswählen und bestätigen
 
-> Temporär geladene Add-ons werden beim Neustart von Thunderbird entfernt. Für dauerhaften Einsatz → Methode B.
+### Option B — Temporär laden (Entwicklermodus)
 
-### Methode B: Als .xpi-Datei installieren (dauerhaft)
+1. Repository klonen oder als ZIP herunterladen
+2. In Thunderbird: **Extras → Add-ons und Themes**
+3. Zahnrad-Symbol → **„Debugging von Add-ons"** → **„Temporäres Add-on laden"**
+4. `manifest.json` aus dem Projektordner auswählen
 
-1. Den Ordner `thunderbird-autosort/` als ZIP-Archiv packen:
-   - **Windows**: Ordnerinhalt markieren (nicht den Ordner selbst!) → Rechtsklick → „Zu ZIP-Datei hinzufügen"
-   - **macOS/Linux**: Im Terminal:
-     ```bash
-     cd thunderbird-autosort
-     zip -r ../autosort.xpi manifest.json background.js
-     ```
-2. Die erzeugte Datei in `autosort.xpi` umbenennen (falls noch nicht geschehen)
-3. In Thunderbird: **Extras → Add-ons und Themes** → Zahnrad → **„Add-on aus Datei installieren…"**
-4. Die `autosort.xpi` auswählen und dem Installationsdialog folgen
+> Temporär geladene Add-ons werden beim Thunderbird-Neustart entfernt.
+
+### Option C — Selbst als .xpi bauen
+
+```bash
+git clone https://github.com/dein-name/autosort-thunderbird
+cd autosort-thunderbird
+zip -j autosort.xpi manifest.json background.js
+```
 
 ---
 
 ## Benutzung
 
-### Ordner aktivieren
+### Ordner aktivieren / deaktivieren
 
-1. Im Ordner-Bereich (linke Seitenleiste) **Rechtsklick** auf den gewünschten Ordner
-2. **„AutoSort: Für diesen Ordner aktivieren"** anklicken – ein Haken erscheint ✓
-3. Die Sortierung wird sofort angewendet
+Rechtsklick auf einen Ordner in der Seitenleiste:
 
-### Ordner deaktivieren
+- **„AutoSort: Beim Betreten aktivieren"** — Checkbox; Haken = aktiv
 
-1. Erneut **Rechtsklick** auf den Ordner
-2. **„AutoSort: Für diesen Ordner aktivieren"** anklicken – der Haken verschwindet
+Beim Aktivieren wird sofort sortiert, falls der Ordner gerade geöffnet ist. Die Einstellung bleibt auch nach einem Neustart erhalten.
 
-> Die Einstellungen werden dauerhaft gespeichert und bleiben auch nach einem Neustart von Thunderbird erhalten.
+### Manuell sortieren
+
+Zwei Wege — beide funktionieren unabhängig vom Checkbox-Status:
+
+| Weg | Aktion |
+|---|---|
+| Kontextmenü | Rechtsklick auf Ordner → **„AutoSort: Jetzt sortieren"** |
+| Tastenkürzel | `Ctrl+Shift+S` im aktiven Ordner |
+
+### Tastenkürzel anpassen
+
+**Extras → Add-ons und Themes → Zahnrad → Tastenkombinationen verwalten**
+
+Dort das Kürzel für „AutoSort: Jetzt sortieren" nach Wunsch belegen.
 
 ---
 
 ## Dateistruktur
 
 ```
-thunderbird-autosort/
-├── manifest.json    – Extension-Metadaten und Berechtigungen
-├── background.js    – Gesamte Logik (Sortierung, Events, Menü)
-└── README.md        – Diese Datei
+autosort-thunderbird/
+├── manifest.json   — Metadaten, Berechtigungen, Tastenkürzel-Definition
+├── background.js   — Gesamte Logik (Sortierung, Menü, Events, Shortcut)
+└── README.md       — Diese Datei
 ```
 
 ---
 
 ## Berechtigungen
 
-Die Extension benötigt folgende Berechtigungen:
-
 | Berechtigung | Zweck |
 |---|---|
-| `accountsRead` | Ordnerinformationen lesen (für Ordner-ID und Kontextmenü) |
-| `messagesRead` | Nachrichteneigenschaften überwachen (Flag-Änderungen) |
-| `storage` | Aktivierungszustand pro Ordner speichern |
-| `menus` | Kontextmenü-Eintrag im Ordner-Bereich erstellen |
+| `accountsRead` | Ordnerinformationen für das Kontextmenü lesen |
+| `messagesRead` | Ordner-ID der aktuell angezeigten Mails lesen |
+| `storage` | Aktivierungszustand pro Ordner dauerhaft speichern |
+| `menus` | Einträge im Rechtsklick-Menü des Ordnerbereichs erstellen |
 
 ---
 
 ## Bekannte Einschränkungen
 
-- **Sekundäre Sortierung:** Thunderbird's WebExtension-API unterstützt offiziell nur eine primäre Sortierspalte. Die Doppel-Sortierung (erst Datum, dann Markiert) funktioniert durch zwei aufeinanderfolgende `mailTabs.update()`-Aufrufe. Ob Thunderbird das zweite Kriterium intern als sekundäre Sortierung beibehält, kann je nach TB-Version leicht variieren.
-
-- **Flag-Trigger nur im aktiven Ordner:** Die Neu-Sortierung nach Flag-Änderung wird nur ausgelöst, wenn die betreffende Nachricht im aktuell angezeigten, AutoSort-aktivierten Ordner liegt.
+**Sekundäre Sortierung:** Die WebExtension-API unterstützt offiziell nur eine primäre Sortierspalte. Die Doppel-Sortierung (erst Datum, dann Markiert) wird durch zwei aufeinanderfolgende `mailTabs.update()`-Aufrufe mit kurzer Verzögerung realisiert. Ob Thunderbird das zweite Kriterium intern als sekundäre Sortierung beibehält, kann je nach TB-Version variieren.
 
 ---
 
 ## Fehlerbehebung
 
-**Die Sortierung wird nicht angewendet:**
+**Sortierung wird nicht angewendet:**
 - Prüfen ob der Ordner aktiviert ist (Rechtsklick → Haken vorhanden?)
-- Thunderbird-Konsole öffnen: **Extras → Entwicklerwerkzeuge → Fehlerkonsole** – dort erscheinen `[AutoSort]`-Meldungen
+- Fehlerkonsole öffnen: **Extras → Entwicklerwerkzeuge → Fehlerkonsole** — dort erscheinen `[AutoSort]`-Meldungen
 
-**Das Kontextmenü zeigt keinen AutoSort-Eintrag:**
-- Prüfen ob Thunderbird 128+ verwendet wird
+**Kontextmenü zeigt keinen AutoSort-Eintrag:**
+- Thunderbird-Version prüfen (mind. 128 erforderlich)
 - Extension neu laden: Add-ons-Manager → AutoSort → „Neu laden"
+
+**Tastenkürzel funktioniert nicht:**
+- Unter **Extras → Add-ons → Zahnrad → Tastenkombinationen** prüfen ob das Kürzel korrekt eingetragen ist
+- Konflikt mit anderem Shortcut möglich → dort umbelegen
+
+---
+
+## Changelog
+
+### v1.1.0
+- Tastenkürzel `Ctrl+Shift+S` zum manuellen Sortieren hinzugefügt
+- Kontextmenü um „Jetzt sortieren" erweitert
+- Checkbox-Label präzisiert: „Beim Betreten aktivieren"
+
+### v1.0.0
+- Erstveröffentlichung
+- Automatische Sortierung beim Ordnerwechsel
+- Pro-Ordner-Aktivierung per Kontextmenü-Checkbox
 
 ---
 
 ## Lizenz
 
-MIT – frei verwendbar und anpassbar.
+MIT — frei verwendbar, veränderbar und weitergebebar.

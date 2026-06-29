@@ -7,14 +7,16 @@
  *
  * Trigger:
  *   - Ordner wird geöffnet (onDisplayedFolderChanged)
+ *   - Tastenkürzel Ctrl+Shift+S (anpassbar unter Extras → Add-ons → Zahnrad → Tastenkombinationen)
  *
- * Aktivierung per Rechtsklick auf einen Ordner → "AutoSort: Für diesen Ordner aktivieren"
+ * Aktivierung per Rechtsklick auf einen Ordner → "AutoSort: Beim Betreten aktivieren"
  */
 
 // ─── Konstanten ────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY_PREFIX = "autosort_folder_";
 const MENU_ITEM_ID       = "autosort-toggle";
+const MENU_ITEM_SORT_NOW = "autosort-sort-now";
 const SORT_DELAY_MS      = 150; // kurze Verzögerung, damit TB die Änderung verarbeiten kann
 
 // ─── Hilfsfunktionen ───────────────────────────────────────────────────────────
@@ -84,14 +86,22 @@ async function applySort(tabId) {
 // ─── Kontextmenü ───────────────────────────────────────────────────────────────
 
 /**
- * Erstellt den Kontextmenü-Eintrag für den Ordner-Bereich.
- * Typ "checkbox" zeigt einen Haken an, wenn AutoSort aktiv ist.
+ * Erstellt die beiden Kontextmenü-Einträge für den Ordner-Bereich:
+ *   1. Checkbox zum Aktivieren/Deaktivieren von AutoSort beim Betreten
+ *   2. Eintrag zum sofortigen manuellen Sortieren
  */
 messenger.menus.create({
   id:       MENU_ITEM_ID,
-  title:    "AutoSort: Für diesen Ordner aktivieren",
+  title:    "AutoSort: Beim Betreten aktivieren",
   type:     "checkbox",
   checked:  false,
+  contexts: ["folder_pane"],
+});
+
+messenger.menus.create({
+  id:       MENU_ITEM_SORT_NOW,
+  title:    "AutoSort: Jetzt sortieren",
+  type:     "normal",
   contexts: ["folder_pane"],
 });
 
@@ -113,23 +123,35 @@ messenger.menus.onShown.addListener(async (info) => {
 });
 
 /**
- * Wenn der Menü-Eintrag angeklickt wird, den Zustand umschalten
- * und im Storage speichern.
+ * Reagiert auf Klicks auf beide Menü-Einträge:
+ *   - Toggle-Checkbox: Zustand speichern, bei Aktivierung sofort sortieren
+ *   - Jetzt sortieren: Sortierung unabhängig vom gespeicherten Zustand auslösen
  */
 messenger.menus.onClicked.addListener(async (info) => {
-  if (info.menuItemId !== MENU_ITEM_ID) return;
-
   const folders = info.selectedFolders;
   if (!folders || folders.length === 0) return;
 
   const folderId = folders[0].id;
-  const enabled  = info.checked; // Thunderbird toggelt den Haken bereits selbst
 
-  await setFolderEnabled(folderId, enabled);
-  console.log(`[AutoSort] Ordner ${folderId} ${enabled ? "aktiviert" : "deaktiviert"}`);
+  if (info.menuItemId === MENU_ITEM_ID) {
+    // Checkbox: Zustand umschalten und speichern
+    const enabled = info.checked; // Thunderbird toggelt den Haken bereits selbst
+    await setFolderEnabled(folderId, enabled);
+    console.log(`[AutoSort] Ordner ${folderId} ${enabled ? "aktiviert" : "deaktiviert"}`);
 
-  // Wenn gerade aktiviert und der Ordner bereits offen ist, sofort sortieren
-  if (enabled) {
+    // Wenn gerade aktiviert und der Ordner bereits offen ist, sofort sortieren
+    if (enabled) {
+      const mailTabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
+      for (const tab of mailTabs) {
+        if (tab.displayedFolderId === folderId) {
+          await applySort(tab.tabId);
+          break;
+        }
+      }
+    }
+
+  } else if (info.menuItemId === MENU_ITEM_SORT_NOW) {
+    // Jetzt sortieren: im aktuell aktiven Tab sortieren, unabhängig vom Toggle-Status
     const mailTabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
     for (const tab of mailTabs) {
       if (tab.displayedFolderId === folderId) {
@@ -137,6 +159,7 @@ messenger.menus.onClicked.addListener(async (info) => {
         break;
       }
     }
+    console.log(`[AutoSort] Manuell sortiert: Ordner ${folderId}`);
   }
 });
 
@@ -163,3 +186,21 @@ messenger.mailTabs.onDisplayedFolderChanged.addListener(async (tab, displayedFol
 // ─── Initialisierung ───────────────────────────────────────────────────────────
 
 console.log("[AutoSort] Extension geladen und bereit.");
+
+// ─── Tastenkürzel ─────────────────────────────────────────────────────────────
+
+/**
+ * Reagiert auf das registrierte Tastenkürzel "sort-now" (Standard: Ctrl+Shift+S).
+ * Sortiert den aktuell angezeigten Ordner – unabhängig vom Toggle-Status.
+ * Das Kürzel kann unter Extras → Add-ons und Themes → Zahnrad →
+ * Tastenkombinationen verwalten individuell umbelegt werden.
+ */
+messenger.commands.onCommand.addListener(async (command) => {
+  if (command !== "sort-now") return;
+
+  const mailTabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
+  if (!mailTabs || mailTabs.length === 0) return;
+
+  await applySort(mailTabs[0].tabId);
+  console.log("[AutoSort] Sortierung per Tastenkürzel ausgelöst");
+});
