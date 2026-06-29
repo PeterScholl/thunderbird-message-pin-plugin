@@ -4,7 +4,7 @@
 
 ![Thunderbird](https://img.shields.io/badge/Thunderbird-128%2B-blue?logo=thunderbird)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-green)
-![Lizenz](https://img.shields.io/badge/Lizenz-MIT-lightgrey)
+![Lizenz](https://img.shields.io/badge/Lizenz-GPL%20v3-blue)
 
 ---
 
@@ -146,4 +146,5 @@ autosort-thunderbird/
 
 ## Lizenz
 
-MIT — frei verwendbar, veränderbar und weitergebebar.
+Dieses Projekt steht unter der [GNU General Public License v3.0](LICENSE).  
+Du darfst es frei verwenden, verändern und weitergeben – abgeleitete Werke müssen ebenfalls unter der GPL v3 veröffentlicht werden.
