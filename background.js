@@ -2,12 +2,11 @@
  * AutoSort – Thunderbird Extension
  *
  * Sortiert Nachrichten in aktivierten Ordnern automatisch:
- *   1. Primär:   Markiert (flagged) – markierte Mails zuerst
+ *   1. Primär:   Markiert (flagged) – markierte Mails zuerst (ascending!)
  *   2. Sekundär: Datum (date)       – innerhalb jeder Gruppe neueste zuerst
  *
  * Trigger:
  *   - Ordner wird geöffnet (onDisplayedFolderChanged)
- *   - Markierung einer Nachricht wird gesetzt oder entfernt (messages.onUpdated)
  *
  * Aktivierung per Rechtsklick auf einen Ordner → "AutoSort: Für diesen Ordner aktivieren"
  */
@@ -55,10 +54,13 @@ async function setFolderEnabled(folderId, enabled) {
  * Thunderbird merkt sich intern die vorherige Sortierung als sekundäres
  * Kriterium, sodass innerhalb der "markiert / nicht markiert"-Gruppen
  * nach Datum (neueste zuerst) sortiert wird.
+ *
+ * flagged wird mit "ascending" sortiert: in Thunderbird bedeutet das,
+ * dass markierte Nachrichten (Wert = true/1) oben erscheinen.
  */
 async function applySort(tabId) {
   try {
-    // Schritt 1: Sekundäre Sortierung – Datum absteigend
+    // Schritt 1: Sekundäre Sortierung – Datum absteigend (neueste zuerst)
     await messenger.mailTabs.update(tabId, {
       sortType:  "date",
       sortOrder: "descending",
@@ -67,7 +69,7 @@ async function applySort(tabId) {
     // Kurz warten, damit Thunderbird die erste Sortierung intern registriert
     await new Promise(resolve => setTimeout(resolve, SORT_DELAY_MS));
 
-    // Schritt 2: Primäre Sortierung – Markiert absteigend (markierte Mails oben)
+    // Schritt 2: Primäre Sortierung – Markiert ascending (markierte Mails oben)
     await messenger.mailTabs.update(tabId, {
       sortType:  "flagged",
       sortOrder: "ascending",
@@ -76,26 +78,6 @@ async function applySort(tabId) {
     console.log(`[AutoSort] Sortierung angewendet (Tab ${tabId})`);
   } catch (err) {
     console.error("[AutoSort] Fehler beim Sortieren:", err);
-  }
-}
-
-/**
- * Gibt die Folder-ID des aktuell im Tab angezeigten Ordners zurück,
- * oder null wenn keiner ermittelt werden kann.
- */
-async function getCurrentFolderId(tabId) {
-  try {
-    const tabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
-    for (const tab of tabs) {
-      if (tab.tabId === tabId && tab.displayedFolderId) {
-        return tab.displayedFolderId;
-      }
-    }
-    // Fallback: direkt den Tab abrufen
-    const tab = await messenger.mailTabs.get(tabId);
-    return tab?.displayedFolderId ?? null;
-  } catch {
-    return null;
   }
 }
 
@@ -144,11 +126,9 @@ messenger.menus.onClicked.addListener(async (info) => {
   const enabled  = info.checked; // Thunderbird toggelt den Haken bereits selbst
 
   await setFolderEnabled(folderId, enabled);
+  console.log(`[AutoSort] Ordner ${folderId} ${enabled ? "aktiviert" : "deaktiviert"}`);
 
-  const status = enabled ? "aktiviert" : "deaktiviert";
-  console.log(`[AutoSort] Ordner ${folderId} ${status}`);
-
-  // Wenn gerade aktiv und der Ordner geöffnet ist, sofort sortieren
+  // Wenn gerade aktiviert und der Ordner bereits offen ist, sofort sortieren
   if (enabled) {
     const mailTabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
     for (const tab of mailTabs) {
@@ -160,11 +140,13 @@ messenger.menus.onClicked.addListener(async (info) => {
   }
 });
 
-// ─── Trigger 1: Ordner wird geöffnet ──────────────────────────────────────────
+// ─── Trigger: Ordner wird geöffnet ────────────────────────────────────────────
 
 /**
  * Wird ausgelöst, sobald der Benutzer einen anderen Ordner öffnet.
  * Prüft, ob AutoSort für diesen Ordner aktiv ist, und sortiert dann.
+ * Die kurze Verzögerung gibt Thunderbird Zeit, den Ordnerinhalt
+ * asynchron zu laden, bevor die Sortierung angewendet wird.
  */
 messenger.mailTabs.onDisplayedFolderChanged.addListener(async (tab, displayedFolder) => {
   const folderId = displayedFolder?.id;
@@ -173,38 +155,8 @@ messenger.mailTabs.onDisplayedFolderChanged.addListener(async (tab, displayedFol
   const enabled = await isFolderEnabled(folderId);
   if (!enabled) return;
 
-  // Kurze Verzögerung: Thunderbird lädt den Ordnerinhalt asynchron
+  // Verzögerung: Thunderbird lädt den Ordnerinhalt asynchron
   await new Promise(resolve => setTimeout(resolve, 300));
-  await applySort(tab.tabId);
-});
-
-// ─── Trigger 2: Markierung wird geändert ──────────────────────────────────────
-
-/**
- * Wird ausgelöst, wenn sich eine Nachrichten-Eigenschaft ändert.
- * Reagiert nur auf Änderungen der "flagged"-Eigenschaft (Stern/Markierung).
- * Prüft dann, ob der aktuelle Ordner AutoSort-aktiviert ist, und sortiert.
- */
-messenger.messages.onUpdated.addListener(async (message, changedProperties) => {
-  // Nur reagieren, wenn die Markierung geändert wurde
-  if (!("flagged" in changedProperties)) return;
-
-  // Aktuellen Mail-Tab ermitteln
-  const mailTabs = await messenger.mailTabs.query({ active: true, currentWindow: true });
-  if (!mailTabs || mailTabs.length === 0) return;
-
-  const tab      = mailTabs[0];
-  const folderId = tab.displayedFolderId;
-  if (!folderId) return;
-
-  // Prüfen ob dieser Ordner aktiviert ist
-  const enabled = await isFolderEnabled(folderId);
-  if (!enabled) return;
-
-  // Prüfen ob die geänderte Nachricht auch im aktuellen Ordner liegt
-  // (verhindert unnötiges Sortieren bei Hintergrund-Änderungen)
-  if (message.folder?.id && message.folder.id !== folderId) return;
-
   await applySort(tab.tabId);
 });
 
